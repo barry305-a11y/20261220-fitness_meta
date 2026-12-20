@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>體能紀錄器 - 點一點就好</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef6f3;font-family:-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;color:#1a2b2b}
+header{background:#0f3d3e;color:#fff;padding:14px 16px;position:sticky;top:0;z-index:10}
+header h1{margin:0;font-size:20px}header p{margin:4px 0 0;font-size:13px;opacity:.9}
+.wrap{max-width:900px;margin:0 auto;padding:14px}.card{background:#fff;border-radius:18px;padding:16px;margin-bottom:12px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.card h3{margin:0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.mt{margin-top:10px}.mt2{margin-top:12px}.c{text-align:center}
+.kpi{display:grid;grid-template-columns:1fr 1fr;gap:10px}.kpi>div{background:#eef7f3;border-radius:14px;padding:12px}.kpi b{font-size:22px;display:block}.small{font-size:13px;color:#666}
+.bar{height:12px;background:#e3ecea;border-radius:999px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#2e9e6b,#7ed957);border-radius:999px}
+.bar i.water{background:linear-gradient(90deg,#2b8bd8,#7ec8ff)}
+.tabs{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px}.tab{border:0;border-radius:14px;padding:14px 6px;font-size:16px;font-weight:800;color:#fff;cursor:pointer}
+.tab.on{outline:3px solid #0f3d3e;outline-offset:2px}
+.tab.exercise,.tag.exercise{background:#2e9e6b}.tab.water,.tag.water{background:#2b8bd8}.tab.sleep,.tag.sleep{background:#7c6bd8}.tab.weight,.tag.weight{background:#e07a2f}
+.grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px}
+.chip{border:1px solid #d8e2e0;background:#fff;border-radius:14px;padding:14px 6px;font-size:16px;font-weight:700;cursor:pointer}
+.chip.on{background:#0f3d3e;color:#fff;border-color:#0f3d3e}
+.chip.big{font-size:18px;padding:16px 6px}
+.step{display:flex;align-items:center;gap:10px;justify-content:center;margin-top:12px}
+.step button{width:56px;height:56px;border-radius:50%;border:0;background:#0f3d3e;color:#fff;font-size:28px;cursor:pointer}
+.step b{font-size:30px;min-width:110px;text-align:center}
+.save{width:100%;padding:16px;border:0;border-radius:14px;background:#0f3d3e;color:#fff;font-size:19px;font-weight:800;margin-top:14px;cursor:pointer}
+.ghost{padding:10px 14px;border-radius:999px;border:1px solid #ccc;background:#fff;cursor:pointer;font-size:14px}
+.item{border-bottom:1px solid #eee;padding:10px 0;display:flex;justify-content:space-between;gap:8px}
+.tag{padding:3px 8px;border-radius:999px;font-size:12px;font-weight:700;color:#fff}
+.sumbox{background:#eef7f3;border-radius:12px;padding:12px;margin-top:12px;text-align:center}
+.datebox{background:#f2f6f5;border-radius:12px;padding:12px;margin-top:10px}
+.datebox input{width:auto;padding:10px;border:1px solid #d8e2e0;border-radius:10px;font-size:15px}
+.days{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.day{width:38px;height:48px;border-radius:10px;background:#eef2f1;color:#333;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px}
+.day.hit{background:#2e9e6b;color:#fff}.day.today{outline:2px solid #0f3d3e}
+#newEx{padding:10px;border:1px solid #d8e2e0;border-radius:10px;font-size:15px;flex:1;min-width:140px}
+.dateq{padding:9px;border:1px solid #d8e2e0;border-radius:10px;font-size:14px;font-family:inherit}
+.rt{width:100%;border-collapse:collapse;font-size:15px}.rt th,.rt td{padding:9px 6px;text-align:left;border-bottom:1px solid #eee}.rt th{font-size:13px;color:#666}
+.rt th:nth-child(n+2),.rt td:nth-child(n+2){text-align:right}.rt .tot td{font-weight:800;border-bottom:0;background:#eef7f3}
+.day.m{width:56px}
+.numin{width:120px;font-size:26px;font-weight:700;padding:8px;border:1px solid #d8e2e0;border-radius:12px;text-align:center;font-family:inherit}
+.timein{display:block;margin:10px auto 0;font-size:28px;font-weight:700;padding:10px 16px;border:1px solid #d8e2e0;border-radius:14px;text-align:center;font-family:inherit}
+.manual label{font-size:13px}.manual input{width:100%;padding:12px;font-size:16px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0f3d3e;color:#fff;padding:12px 18px;border-radius:999px;font-size:15px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .3s;z-index:99}
+#toast.show{opacity:1}
+@media(max-width:600px){.kpi{grid-template-columns:1fr}.grid{grid-template-columns:1fr 1fr}.tabs{grid-template-columns:1fr 1fr}}
+</style></head><body>
+<header><h1>🏃 體能紀錄器</h1><p id="todayLabel">今天是 —</p><p id="status">檢查中…</p><p style="font-size:12px;opacity:.85">版本：V24 · 不用打字</p></header>
+<div class="wrap">
+<div class="card" id="loginBox" style="display:none"><h3>🔐 登入</h3><p class="small">只有本人帳號能看到與修改紀錄。</p>
+<div class="manual" style="display:grid;gap:10px;margin-top:10px"><div><label>Email</label><input id="loginEmail" type="email" autocomplete="username"></div>
+<div><label>密碼</label><input id="loginPass" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')login()"></div></div>
+<button class="save" onclick="login()">登入</button></div>
+<div id="app">
+<div class="card"><h3>今日總覽</h3><div class="kpi mt">
+<div>今日運動<b id="kEx">0 分鐘</b><span class="small" id="kExN">0 次</span></div>
+<div>今日喝水<b id="kWater">0 ml</b><span class="small" id="kWaterGoal"></span><div class="bar" style="margin-top:6px"><i class="water" id="waterBar" style="width:0%"></i></div></div>
+<div>最近睡眠<b id="kSleep">—</b></div>
+<div>最近體重 / BMI<b id="kWeight">—</b></div></div>
+</div>
+
+<div class="card"><h3>點一點，記一筆</h3><p class="small">不用打字，點種類 → 點項目 → 點數字 → 按儲存，就好了。</p>
+<div class="datebox"><p style="margin:0"><b>📅 要記哪一天？</b> <span id="dateLabel" class="small"></span></p><div class="row mt"><input id="dateInput" type="date" onchange="onDateChange(this.value)"><button class="ghost" onclick="setDateOffset(0)">今天</button><button class="ghost" onclick="setDateOffset(-1)">昨天</button><button class="ghost" onclick="setDateOffset(-2)">前天</button></div><p class="small" style="margin:6px 0 0">忘記記昨天也沒關係，選昨天就能補記。</p></div>
+<div class="tabs mt">
+<button class="tab exercise on" id="tab-exercise" onclick="setType('exercise')">🏃 運動</button>
+<button class="tab water" id="tab-water" onclick="setType('water')">💧 喝水</button>
+<button class="tab sleep" id="tab-sleep" onclick="setType('sleep')">😴 睡眠</button>
+<button class="tab weight" id="tab-weight" onclick="setType('weight')">⚖️ 體重</button>
+</div>
+<div id="form"></div>
+<button class="save" onclick="save()">✅ 儲存到雲端</button>
+<p class="small c" id="picked"></p></div>
+
+<div class="card"><h3>🔥 運動打卡 · 連續天數</h3><div class="row mt"><b id="streakBig" style="font-size:28px">0 天</b><span class="small" id="bestStreak"></span><span class="small" id="todayCheck"></span></div><div class="days" id="streakCal"></div><p class="small" style="margin-top:8px">綠色 = 那天有運動，空的 = 沒運動。今天還沒動，現在記一筆就能續上。</p></div>
+<div class="card"><h3>📅 本週提醒 · 還差幾分鐘</h3><div class="row mt"><span class="small">本週目標：</span><b id="weekGoalLabel"></b><span class="small">（在下面「目標」點按鈕就能改）</span></div><div class="mt2"><b id="weekBig"></b><div class="bar mt"><i id="weekBar" style="width:0%"></i></div><p class="small" id="weekTip" style="margin-top:8px"></p></div></div>
+<div class="card"><h3>⚖️ 體重曲線</h3><div class="row mt"><span class="small">目標體重：</span><b id="weightGoalLabel"></b><span class="small" id="weightTrend"></span></div><canvas id="weightChart" width="800" height="220" style="width:100%;height:180px"></canvas><p class="small" id="weightNote" style="margin-top:6px"></p></div>
+<div class="card"><h3>⏰ 喝水提醒</h3><div class="row mt"><button class="ghost" id="remindBtn" onclick="toggleRemind()">開啟提醒</button><button class="ghost" onclick="setRemindMin(30)">每 30 分鐘</button><button class="ghost" onclick="setRemindMin(60)">每 60 分鐘</button><button class="ghost" onclick="setRemindMin(120)">每 120 分鐘</button></div><p class="small" id="remindStatus" style="margin-top:8px"></p></div>
+
+<div class="card"><h3>🎯 目標（點一點就改）</h3>
+<p class="small">本週運動目標</p><div class="row" id="gp-week_goal"></div>
+<p class="small">每日喝水目標</p><div class="row" id="gp-water_goal"></div>
+<p class="small">目標體重</p><div class="row" id="gp-weight_goal"></div>
+<p class="small mt2"><b>手動輸入目標（想設多少就設多少）</b></p>
+<div class="manual" style="display:grid;gap:10px">
+<div><label>本週運動目標（分鐘）</label><input id="manualWeekGoal" type="number" placeholder="例如 175"></div>
+<div><label>每日喝水目標（ml）</label><input id="manualWaterGoal" type="number" placeholder="例如 2200"></div>
+<div><label>目標體重（kg）</label><input id="manualWeightGoal" type="number" step="0.1" placeholder="例如 62.5"></div>
+</div>
+<button class="ghost" style="margin-top:8px" onclick="saveManualGoals()">儲存手動輸入的目標</button>
+<p class="small" id="goalLabel" style="margin-top:8px"></p></div>
+
+<div class="card"><h3>📊 日報表（運動）</h3><div class="row mt"><button class="ghost" onclick="shiftDay(-1)">◀ 前一天</button><button class="ghost" onclick="shiftDay(0)">今天</button><button class="ghost" onclick="shiftDay(1)">後一天 ▶</button><input id="dayInput" type="date" class="dateq" onchange="onDayChange(this.value)"></div><p class="small" id="dayLabel" style="margin-top:8px"></p><div id="dailyReport" class="mt"></div></div>
+
+<div class="card"><h3>📊 週報表</h3><div class="row mt"><button class="ghost" onclick="shiftWeek(-1)">◀ 上一週</button><button class="ghost" onclick="shiftWeek(0)">本週</button><button class="ghost" onclick="shiftWeek(1)">下一週 ▶</button><button class="ghost" onclick="exportWeeklyCSV()">匯出這週 CSV</button></div><p class="small" id="weekRange" style="margin-top:8px"></p><div id="weeklyReport" class="mt"></div></div>
+
+<div class="card"><h3>📊 月報表</h3><div class="row mt"><button class="ghost" onclick="setMonth(0)">本月</button><button class="ghost" onclick="setMonth(-1)">上個月</button><button class="ghost" onclick="exportMonthlyCSV()">匯出這個月 CSV</button></div><p class="small" id="monthLabel" style="margin-top:8px"></p><div id="monthlyReport" class="mt"></div></div>
+
+<div class="card"><h3>📊 年報表</h3><div class="row mt"><button class="ghost" onclick="shiftYear(-1)">◀ 前一年</button><button class="ghost" onclick="shiftYear(0)">今年</button><button class="ghost" onclick="shiftYear(1)">後一年 ▶</button><button class="ghost" onclick="exportYearlyCSV()">匯出這年 CSV</button></div><p class="small" id="yearLabel" style="margin-top:8px"></p><div id="yearlyReport" class="mt"></div></div>
+
+<div class="card"><h3>歷史紀錄</h3><div class="row mt"><button class="ghost" onclick="loadAll()">重新整理</button><button class="ghost" onclick="exportCSV()">匯出 CSV</button><button class="ghost" onclick="clearAll()">清除全部運動紀錄</button></div><p class="small" id="historyCount" style="margin-top:8px"></p><div id="list"></div><div class="row mt"><button class="ghost" onclick="logout()">登出</button><button class="ghost" id="showMoreBtn" onclick="showMoreHistory()">顯示更多（再看 100 筆）</button><button class="ghost" onclick="showLessHistory()">只看最近 100 筆</button></div></div>
+</div></div>
+<div id="toast"></div>
+<script>
+// ---------- 設定 (由 Python 注入) ----------
+const SUPABASE_URL="https://fwirigfbsquwbmiscrki.supabase.co", KEY="sb_publishable_dlzP46zmzNeybBzkTEW57Q_GiSQqrH1";
+const EX=["跑步", "重訓", "瑜伽", "游泳", "騎車", "健走", "籃球", "羽球", "登山", "氣功", "冥想"];   // 內建運動；自訂運動存在 goals.custom_exercises
+const goals=Object.assign({},{"week_goal": 150, "water_goal": 2000, "weight_goal": null, "water_remind_min": 60, "water_remind_on": false, "custom_exercises": []});
+const KIND_LABEL={exercise:"運動",water:"喝水",sleep:"睡眠",weight:"體重"};
+const WEEKDAYS=["日","一","二","三","四","五","六"];
+const GOAL_PRESETS={week_goal:[[100,150,210,300],"分鐘"],water_goal:[[1500,2000,2500,3000],"ml"],weight_goal:[[55,60,65,70,75],"kg"]};
+const QUICK_DUR=[[60,"1 小時"],[90,"1.5 小時"],[120,"2 小時"],[150,"2.5 小時"],[180,"3 小時"],[240,"4 小時"]];
+
+// ---------- 共用小工具 ----------
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const exerciseList=()=>[...EX,...goals.custom_exercises.filter(e=>!EX.includes(e))];
+function normalizeGoals(){if(!Array.isArray(goals.custom_exercises)) goals.custom_exercises=[]}
+const pad2=n=>String(n).padStart(2,"0");
+const localDate=(d=new Date())=>d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate());
+const today=()=>localDate();
+const nowTime=()=>{const d=new Date();return pad2(d.getHours())+":"+pad2(d.getMinutes())};
+const dateText=d=>`${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}（星期${WEEKDAYS[d.getDay()]}）`;
+const sumBy=(rows,f)=>rows.reduce((s,r)=>s+(+r[f]||0),0);
+const calcBMI=(w,h)=>+(w/((h/100)**2)).toFixed(1);
+const fmtDur=min=>{const h=Math.floor(min/60),m=min%60;return h===0?min+" 分鐘":m===0?h+" 小時":h+" 小時 "+m+" 分鐘"};
+const shiftTime=(h,m,d)=>{const t=(((h*60+m+d)%1440)+1440)%1440;return [Math.floor(t/60),t%60]};
+function showToast(m){const el=$("toast");el.textContent=m;el.classList.add("show");clearTimeout(window._tt);window._tt=setTimeout(()=>el.classList.remove("show"),2200)}
+let session=null;try{session=JSON.parse(localStorage.getItem("ft_session")||"null")}catch(e){}
+function saveSession(j){session=j?{access_token:j.access_token,refresh_token:j.refresh_token}:null;try{j?localStorage.setItem("ft_session",JSON.stringify(session)):localStorage.removeItem("ft_session")}catch(e){}}
+async function authCall(grant,body){const r=await fetch(SUPABASE_URL+"/auth/v1/token?grant_type="+grant,{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify(body)});const j=await r.json();if(!r.ok) throw new Error(j.error_description||j.msg||"登入失敗");return j}
+async function refreshSession(){if(!session||!session.refresh_token) return false;try{saveSession(await authCall("refresh_token",{refresh_token:session.refresh_token}));return true}catch(e){saveSession(null);return false}}
+function showLogin(){$("loginBox").style.display="";$("app").style.display="none";$("status").textContent="請先登入"}
+function showApp(){$("loginBox").style.display="none";$("app").style.display=""}
+async function login(){try{saveSession(await authCall("password",{email:$("loginEmail").value.trim(),password:$("loginPass").value}));$("loginPass").value="";showApp();loadAll()}catch(e){showToast(e.message)}}
+function logout(){saveSession(null);records=[];showLogin()}
+async function api(p,o,retry=true){const r=await fetch(SUPABASE_URL+"/rest/v1/"+p,{headers:{apikey:KEY,Authorization:"Bearer "+(session?session.access_token:KEY),"Content-Type":"application/json",Prefer:"return=representation"},...(o||{})});if(r.status===401&&retry&&await refreshSession()) return api(p,o,false);if(r.status===401){showLogin();throw new Error("請重新登入")}if(!r.ok) throw new Error(await r.text());return r.json()}
+
+// ---------- 狀態 ----------
+const t0=new Date();
+let records=[], type="exercise", pickedEx="", settingsId=null, selectedDate=today(), weekOffset=0, reportMonth=today().slice(0,7), reportDay=today(), reportYear=new Date().getFullYear(), historyLimit=100;
+let startH=t0.getHours(), startM=t0.getMinutes(), endH=(t0.getHours()+1)%24, endM=t0.getMinutes();
+let pickedWater=250, pickedSleep=7.5, pickedWeight=65, pickedHeight=170;
+
+// ---------- 雲端 ----------
+async function fetchAll(q){const rows=[];for(let o=0;;o+=1000){const p=await api(q+"&limit=1000&offset="+o);rows.push(...p);if(p.length<1000) return rows}}
+async function loadAll(){try{const all=await fetchAll("fitness_records?select=*&order=date.desc,created_at.desc,id.desc");const st=all.find(r=>r.kind==="settings"&&r.exercise==="goals");if(st){settingsId=st.id;try{Object.assign(goals,JSON.parse(st.note||"{}"))}catch(e){}normalizeGoals();}records=all.filter(r=>r.kind!=="settings");$("status").textContent="雲端已連線，共 "+records.length+" 筆";renderKPI();renderDaily();renderWeekly();renderMonthly();renderYearly();renderGoalLabel();updateRemindUI();renderForm()}catch(e){$("status").textContent="連線失敗："+e.message}}
+async function saveGoals(){try{if(settingsId){await api("fitness_records?id=eq."+settingsId,{method:"PATCH",body:JSON.stringify({note:JSON.stringify(goals)})})}else{const r=await api("fitness_records",{method:"POST",body:JSON.stringify([{date:today(),kind:"settings",exercise:"goals",note:JSON.stringify(goals)}])});if(r&&r[0]) settingsId=r[0].id}return true}catch(e){showToast("儲存失敗："+e.message);return false}}
+async function save(){
+ if(type==="exercise"&&!pickedEx){showToast("請先點一個運動，例如冥想");return}
+ const body={date:selectedDate,time:nowTime(),kind:type};
+ if(type==="exercise") Object.assign(body,{exercise:pickedEx,duration_min:calcDuration(),time:pad2(startH)+":"+pad2(startM),note:"結束 "+pad2(endH)+":"+pad2(endM)});
+ if(type==="water") body.water_ml=pickedWater;
+ if(type==="sleep") body.sleep_hours=pickedSleep;
+ if(type==="weight") Object.assign(body,{weight_kg:pickedWeight,height_cm:pickedHeight,bmi:calcBMI(pickedWeight,pickedHeight)});
+ try{await api("fitness_records",{method:"POST",body:JSON.stringify([body])});showToast("✅ 已存到雲端");await loadAll()}catch(e){showToast("儲存失敗："+e.message)}
+}
+async function delOne(id){if(!confirm("確定刪除這一筆？")) return;await api("fitness_records?id=eq."+id,{method:"DELETE"});await loadAll();showToast("已刪除")}
+async function clearAll(){if(!confirm("確定清除全部運動紀錄？目標會保留。")) return;await api("fitness_records?kind=neq.settings",{method:"DELETE"});await loadAll();showToast("已清除")}
+
+// ---------- 目標 ----------
+function renderGoalLabel(){$("goalLabel").textContent=`目前：本週 ${goals.week_goal} 分鐘 · 喝水 ${goals.water_goal} ml · 目標體重 ${goals.weight_goal||"未設定"} kg`}
+function renderGoalButtons(){for(const [k,[vals,unit]] of Object.entries(GOAL_PRESETS)) $("gp-"+k).innerHTML=vals.map(v=>`<button class="ghost" onclick="setGoal('${k}',${v})">${v} ${unit}</button>`).join("")}
+async function setGoal(k,v){goals[k]=v;if(await saveGoals()){renderGoalLabel();renderKPI();showToast("✅ 目標已存到雲端")}}
+async function saveManualGoals(){const w=$("manualWeekGoal").value,wa=$("manualWaterGoal").value,wt=$("manualWeightGoal").value;if(w) goals.week_goal=parseInt(w);if(wa) goals.water_goal=parseInt(wa);if(wt) goals.weight_goal=parseFloat(wt);if(await saveGoals()){renderGoalLabel();renderKPI();showToast("✅ 手動輸入的目標已存到雲端")}}
+
+// ---------- 記錄表單 ----------
+function calcDuration(){let s=startH*60+startM,e=endH*60+endM;if(e<=s) e+=1440;return e-s}
+function onTimeChange(which,v){const t=/^(\d{1,2}):(\d{2})/.exec(v||"");if(t&&+t[1]<24&&+t[2]<60){if(which==="start"){startH=+t[1];startM=+t[2]}else{endH=+t[1];endM=+t[2]}}renderForm()}
+function setEndNow(){const d=new Date();endH=d.getHours();endM=d.getMinutes();renderForm()}
+function setQuickDur(min){[endH,endM]=shiftTime(startH,startM,min);renderForm()}
+function pickEx(i){pickedEx=exerciseList()[i];renderForm()}
+const exChips=()=>`<div class="grid">${exerciseList().map((e,i)=>`<button class="chip ${e===pickedEx?"on":""}" onclick="pickEx(${i})">${esc(e)}</button>`).join("")}</div>`;
+function customExUI(){
+ const keep=$("newEx")?$("newEx").value:"",c=goals.custom_exercises;
+ return `<p class="mt2 small"><b>＋ 新增自訂運動</b>（新增後會自動出現在上面的選單）</p><div class="row"><input id="newEx" maxlength="12" placeholder="例如：皮拉提斯" value="${esc(keep)}" onkeydown="if(event.key==='Enter')addCustomEx()"><button class="ghost" onclick="addCustomEx()">新增</button></div>`
+  +(c.length?`<p class="mt small">自訂運動（點 ✕ 刪除，過去的紀錄不受影響）：</p><div class="row">${c.map((e,i)=>`<span class="ghost">${esc(e)} <b style="cursor:pointer;color:#c0392b" onclick="delCustomEx(${i})">✕</b></span>`).join("")}</div>`:"");
+}
+async function addCustomEx(){
+ const name=$("newEx").value.trim();
+ if(!name){showToast("請輸入運動名稱");return}
+ if(name.length>12){showToast("名稱請在 12 個字以內");return}
+ if(exerciseList().some(e=>e.toLowerCase()===name.toLowerCase())){showToast("這個運動已經在選單裡了");return}
+ goals.custom_exercises.push(name);
+ if(await saveGoals()){pickedEx=name;$("newEx").value="";showToast("✅ 已新增並選取："+name)}else goals.custom_exercises.pop();
+ renderForm();
+}
+async function delCustomEx(i){
+ const name=goals.custom_exercises[i];if(!confirm(`確定刪除自訂運動「${name}」？過去的紀錄不受影響。`)) return;
+ goals.custom_exercises.splice(i,1);
+ if(await saveGoals()){if(pickedEx===name) pickedEx="";showToast("已刪除："+name)}else goals.custom_exercises.splice(i,0,name);
+ renderForm();
+}
+function pickWater(m){pickedWater=m;renderForm()}   function stepWater(d){pickedWater=Math.max(50,pickedWater+d);renderForm()}
+function pickSleep(m){pickedSleep=m;renderForm()}
+function onSleepInput(v){const x=parseFloat(v);if(x>0&&x<=24) pickedSleep=Math.round(x*100)/100;else showToast("請輸入 0～24 之間的小時數");renderForm()}
+function stepWeight(d){pickedWeight=Math.round((pickedWeight+d)*10)/10;renderForm()}   function stepHeight(d){pickedHeight+=d;renderForm()}
+function setType(t){type=t;document.querySelectorAll(".tab").forEach(b=>b.classList.remove("on"));$("tab-"+t).classList.add("on");renderForm()}
+const chips=(arr,picked,fn,fmt=v=>v,cls="")=>`<div class="grid">${arr.map(v=>`<button class="chip ${cls} ${v===picked?"on":""}" onclick="${fn}(${typeof v==="string"?"'"+v+"'":v})">${fmt(v)}</button>`).join("")}</div>`;
+const stepBox=(minus,val,plus)=>`<div class="step"><button onclick="${minus}">−</button><b>${val}</b><button onclick="${plus}">＋</button></div>`;
+function renderForm(){
+ updateDateLabel();
+ let h="",pk="";
+ if(type==="exercise"){
+  const st=pad2(startH)+":"+pad2(startM),en=pad2(endH)+":"+pad2(endM),dur=fmtDur(calcDuration());
+  h=`<p><b>1. 選運動</b></p>${exChips()}${customExUI()}`
+   +`<p class="mt2"><b>2. 開始時間</b></p><input type="time" class="timein" value="${st}" onchange="onTimeChange('start',this.value)">`
+   +`<p class="mt2"><b>3. 結束時間</b> <button class="ghost" onclick="setEndNow()">用現在時間</button></p><input type="time" class="timein" value="${en}" onchange="onTimeChange('end',this.value)"><p class="small c">直接輸入或點選時間（例如 08:30），跨夜會自動計算</p>`
+   +`<div class="sumbox"><b>運動時間：${dur}</b><br><span class="small">${st} → ${en}</span></div>`
+   +`<p class="mt"><b>常用快速選</b></p><div class="row">${QUICK_DUR.map(([m,l])=>`<button class="ghost" onclick="setQuickDur(${m})">${l}</button>`).join("")}</div>`;
+  pk=`運動 · ${pickedEx||"還沒選項目"} · ${st} → ${en}（${dur}）`;
+ } else if(type==="water"){
+  h=`<p><b>選喝多少</b></p>${chips([100,150,250,350,500,750,1000],pickedWater,"pickWater",m=>m+" ml","big")}${stepBox("stepWater(-50)",pickedWater+" ml","stepWater(50)")}<p class="small c">點 ＋／− 可以微調 50ml</p>`;
+  pk=`喝水 · ${pickedWater} ml`;
+ } else if(type==="sleep"){
+  h=`<p><b>選睡幾小時</b></p>${chips([5,6,6.5,7,7.5,8,8.5,9],pickedSleep,"pickSleep",m=>m+" 小時")}<p class="mt2"><b>選項裡沒有？手動輸入</b></p><div class="row" style="justify-content:center"><input class="numin" type="number" inputmode="decimal" min="0.1" max="24" step="0.1" value="${pickedSleep}" onchange="onSleepInput(this.value)"><b>小時</b></div><p class="small c">= ${fmtDur(Math.round(pickedSleep*60))}（例如 6.5 = 6 小時 30 分）</p>`;
+  pk=`睡眠 · ${pickedSleep} 小時`;
+ } else {
+  h=`<p><b>體重</b></p>${stepBox("stepWeight(-0.5)",pickedWeight+" kg","stepWeight(0.5)")}<p class="mt2"><b>身高（算 BMI 用）</b></p>${stepBox("stepHeight(-1)",pickedHeight+" cm","stepHeight(1)")}<p class="small c">BMI 會自動算：${calcBMI(pickedWeight,pickedHeight)}</p>`;
+  pk=`體重 · ${pickedWeight} kg / 身高 ${pickedHeight} cm`;
+ }
+ $("form").innerHTML=h;$("picked").textContent="已選："+pk;
+}
+
+// ---------- 日期 ----------
+function setDateOffset(off){const d=new Date();d.setDate(d.getDate()+off);selectedDate=localDate(d);$("dateInput").value=selectedDate;updateDateLabel()}
+function onDateChange(v){selectedDate=v||today();updateDateLabel()}
+function updateDateLabel(){const el=$("dateLabel");if(el) el.textContent="正在記："+dateText(new Date(selectedDate+"T12:00:00"))+(selectedDate===today()?" · 今天":" · 補記")}
+
+// ---------- 統計 (連續天數 / 本週 只算一次，各卡片共用) ----------
+const exRows=()=>records.filter(r=>r.kind==="exercise");
+const exDays=()=>new Set(exRows().map(r=>r.date));
+function weekStartStr(){const d=new Date();d.setDate(d.getDate()-(d.getDay()+6)%7);return localDate(d)}
+const weekMinutes=()=>sumBy(exRows().filter(r=>r.date>=weekStartStr()),"duration_min");
+function currentStreak(days){const d=new Date();if(!days.has(today())) d.setDate(d.getDate()-1);let n=0;while(days.has(localDate(d))){n++;d.setDate(d.getDate()-1)}return n}
+function bestStreak(days){let best=0,cur=0,prev=null;[...days].sort().forEach(ds=>{cur=(prev&&new Date(ds)-new Date(prev)===86400000)?cur+1:1;best=Math.max(best,cur);prev=ds});return best}
+
+function renderKPI(){
+ const t=today(),ex=exRows().filter(r=>r.date===t),waMl=sumBy(records.filter(r=>r.date===t&&r.kind==="water"),"water_ml");
+ $("kEx").textContent=fmtDur(sumBy(ex,"duration_min"));$("kExN").textContent=ex.length+" 次";
+ $("kWater").textContent=waMl+" ml";$("kWaterGoal").textContent="目標 "+goals.water_goal+" ml";$("waterBar").style.width=Math.min(100,waMl/goals.water_goal*100)+"%";
+ const sl=records.find(r=>r.kind==="sleep"),w=records.find(r=>r.kind==="weight");   // records 已依日期新到舊排序
+ $("kSleep").textContent=sl?sl.sleep_hours+" 小時（"+sl.date+"）":"—";
+ $("kWeight").textContent=w?w.weight_kg+" kg / BMI "+w.bmi:"—";
+ renderStreakCard();renderWeekCard();drawWeightChart();renderHistory();
+}
+function renderStreakCard(){
+ const days=exDays();let cal="";
+ for(let i=13;i>=0;i--){const dd=new Date();dd.setDate(dd.getDate()-i);const ds=localDate(dd),hit=days.has(ds);cal+=`<div class="day${hit?" hit":""}${ds===today()?" today":""}"><span>${dd.getMonth()+1}/${dd.getDate()}</span><span>${hit?"✓":"·"}</span></div>`}
+ $("streakBig").textContent=currentStreak(days)+" 天";$("bestStreak").textContent="最長連續 "+bestStreak(days)+" 天";
+ $("todayCheck").textContent=days.has(today())?"✅ 今天已打卡":"還沒打卡，記一筆就能續上";$("streakCal").innerHTML=cal;
+}
+function renderWeekCard(){
+ const total=weekMinutes(),goal=goals.week_goal||150,left=Math.max(0,goal-total),daysLeft=7-((new Date().getDay()+6)%7); // 含今天，週日 = 1
+ $("weekGoalLabel").textContent=fmtDur(goal);$("weekBig").textContent=`本週已動 ${fmtDur(total)} / 目標 ${fmtDur(goal)}`;$("weekBar").style.width=Math.min(100,total/goal*100)+"%";
+ $("weekTip").textContent=left===0?"🎉 本週目標達成了！":`還差 ${fmtDur(left)}，剩下 ${daysLeft} 天，平均每天要動 ${fmtDur(Math.ceil(left/daysLeft))}`;
+}
+function drawWeightChart(){
+ const ws=records.filter(r=>r.kind==="weight"&&r.weight_kg).sort((a,b)=>a.date.localeCompare(b.date)).slice(-14);
+ const cv=$("weightChart"),ctx=cv.getContext("2d");ctx.clearRect(0,0,cv.width,cv.height);
+ $("weightGoalLabel").textContent=goals.weight_goal?goals.weight_goal+" kg":"未設定（在下面目標點按鈕）";
+ if(ws.length===0){$("weightTrend").textContent="";$("weightNote").textContent="還沒有體重紀錄，點「體重」記一筆就會出現曲線。";return}
+ const first=ws[0],last=ws[ws.length-1],vals=ws.map(r=>+r.weight_kg),min=Math.min(...vals)-1,max=Math.max(...vals)+1;
+ const yOf=v=>cv.height-((v-min)/(max-min))*(cv.height-40)-20, xOf=i=>20+i*(cv.width-40)/Math.max(1,ws.length-1);
+ $("weightTrend").textContent=ws.length>=2?`從 ${first.weight_kg} → ${last.weight_kg} kg（${(last.weight_kg-first.weight_kg).toFixed(1)}）`:"";
+ $("weightNote").textContent=`最近 ${ws.length} 筆，${first.date} 到 ${last.date}`;
+ if(goals.weight_goal){const y=yOf(goals.weight_goal);ctx.strokeStyle=ctx.fillStyle="#e07a2f";ctx.lineWidth=1;ctx.setLineDash([6,4]);ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(cv.width,y);ctx.stroke();ctx.setLineDash([]);ctx.font="14px sans-serif";ctx.fillText("目標 "+goals.weight_goal+" kg",6,y-6)}
+ ctx.strokeStyle="#0f3d3e";ctx.lineWidth=2;ctx.beginPath();ws.forEach((r,i)=>i===0?ctx.moveTo(xOf(i),yOf(+r.weight_kg)):ctx.lineTo(xOf(i),yOf(+r.weight_kg)));ctx.stroke();
+ ws.forEach((r,i)=>{const x=xOf(i),y=yOf(+r.weight_kg);ctx.fillStyle="#0f3d3e";ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2);ctx.fill();ctx.fillStyle="#333";ctx.font="12px sans-serif";ctx.fillText(r.weight_kg+"",x-10,y-10)});
+}
+
+// ---------- 歷史 / 匯出 ----------
+function renderHistory(){
+ $("list").innerHTML=records.slice(0,historyLimit).map(r=>`<div class="item"><span><span class="tag ${r.kind}">${KIND_LABEL[r.kind]||r.kind}</span> <b>${r.date} ${r.time||""}</b><div class="small">${esc(r.exercise||"")} ${r.duration_min?fmtDur(r.duration_min):""} ${r.note&&r.note.includes("結束")?esc(r.note):""} ${r.water_ml?r.water_ml+"ml":""} ${r.sleep_hours?r.sleep_hours+"小時":""} ${r.weight_kg?r.weight_kg+"kg":""}</div></span><button class="ghost" onclick="delOne('${r.id}')">刪除</button></div>`).join("")||"<p class='small'>還沒有紀錄</p>";
+ $("historyCount").textContent=`目前顯示 ${Math.min(historyLimit,records.length)} / 共 ${records.length} 筆`;
+ $("showMoreBtn").style.display=records.length>historyLimit?"":"none";
+}
+function showMoreHistory(){historyLimit+=100;renderHistory()}
+function showLessHistory(){historyLimit=100;renderHistory()}
+function downloadCSV(rows,name){
+ const csv="\ufeff日期,時間,種類,運動,時長,喝水,睡眠,體重,BMI\n"+rows.map(r=>[r.date,r.time||"",r.kind,r.exercise||"",r.duration_min||"",r.water_ml||"",r.sleep_hours||"",r.weight_kg||"",r.bmi||""].join(",")).join("\n")+"\n";
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download=name;a.click();
+}
+const monthRows=()=>records.filter(r=>(r.date||"").startsWith(reportMonth));
+const yearRows=()=>records.filter(r=>(r.date||"").startsWith(reportYear+"-"));
+const exportCSV=()=>downloadCSV(records,"fitness.csv");
+const exportYearlyCSV=()=>downloadCSV(yearRows(),"fitness-"+reportYear+".csv");
+const exportMonthlyCSV=()=>downloadCSV(monthRows(),"fitness-"+reportMonth+".csv");
+const exportWeeklyCSV=()=>downloadCSV(weekRows(),"fitness-week-"+localDate(weekDays()[0])+".csv");
+
+// ---------- 日報表（只看運動：項目 / 時間長短 / 次數） ----------
+function shiftDay(n){if(n===0){reportDay=today()}else{const d=new Date(reportDay+"T12:00:00");d.setDate(d.getDate()+n);const k=localDate(d);reportDay=k>today()?today():k}renderDaily()}
+function onDayChange(v){reportDay=!v||v>today()?today():v;renderDaily()}
+function renderDaily(){
+ const rows=exRows().filter(r=>r.date===reportDay),g={};
+ rows.forEach(r=>{const n=r.exercise||"未分類";(g[n]=g[n]||{min:0,n:0});g[n].min+=+r.duration_min||0;g[n].n++});
+ const list=Object.entries(g).sort((a,b)=>b[1].min-a[1].min);
+ $("dayInput").value=reportDay;
+ $("dayLabel").textContent=dateText(new Date(reportDay+"T12:00:00"))+(reportDay===today()?" · 今天":"");
+ $("dailyReport").innerHTML=list.length?`<table class="rt"><tr><th>運動項目</th><th>時間長短</th><th>次數</th></tr>${list.map(([n,v])=>`<tr><td>${esc(n)}</td><td>${fmtDur(v.min)}</td><td>${v.n} 次</td></tr>`).join("")}<tr class="tot"><td>合計</td><td>${fmtDur(sumBy(rows,"duration_min"))}</td><td>${rows.length} 次</td></tr></table>`:`<p class="small">這天沒有運動紀錄</p>`;
+}
+
+// ---------- 週報表（週一到週日） ----------
+function weekDays(){const d=new Date();d.setDate(d.getDate()-(d.getDay()+6)%7+weekOffset*7);return [...Array(7)].map((_,i)=>{const x=new Date(d);x.setDate(d.getDate()+i);return x})}
+const weekRows=()=>{const keys=weekDays().map(d=>localDate(d));return records.filter(r=>keys.includes(r.date))};
+function shiftWeek(n){weekOffset=n===0?0:Math.min(0,weekOffset+n);renderWeekly()}
+function renderWeekly(){
+ const days=weekDays(),keys=days.map(d=>localDate(d)),rs=weekRows(),of=k=>rs.filter(r=>r.kind===k),ex=of("exercise"),wa=of("water"),sl=of("sleep"),wt=of("weight").sort((a,b)=>a.date.localeCompare(b.date));
+ const elapsed=Math.max(1,keys.filter(k=>k<=today()).length),done=sumBy(ex,"duration_min"),goal=goals.week_goal||150,water=sumBy(wa,"water_ml");
+ let top="還沒有";if(ex.length){const c={};ex.forEach(r=>c[r.exercise]=(c[r.exercise]||0)+1);const [n,k]=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];top=esc(n)+"（"+k+" 次）"}
+ $("weekRange").textContent=keys[0]+" ~ "+keys[6]+(weekOffset===0?"（本週）":weekOffset===-1?"（上週）":"");
+ $("weeklyReport").innerHTML=`<div class="kpi"><div>運動<b>${fmtDur(done)}</b><span class="small">${ex.length} 次 · ${new Set(ex.map(r=>r.date)).size} 天 · 目標 ${fmtDur(goal)}（${Math.round(done/goal*100)}%）</span></div><div>喝水<b>${water} ml</b><span class="small">平均每天 ${Math.round(water/elapsed)} ml（目標 ${goals.water_goal}）</span></div><div>平均睡眠<b>${sl.length?(sumBy(sl,"sleep_hours")/sl.length).toFixed(1):"—"} 小時</b><span class="small">${sl.length} 筆</span></div><div>體重變化<b>${wt.length>=2?wt[0].weight_kg+" → "+wt[wt.length-1].weight_kg+" kg":"—"}</b><span class="small">最常做：${top}</span></div></div>`
+  +`<p class="small mt">每日運動時間（分鐘）</p><div class="days">${days.map((d,i)=>{const m=sumBy(ex.filter(r=>r.date===keys[i]),"duration_min");return `<div class="day${m?" hit":""}${keys[i]===today()?" today":""}"><span>${WEEKDAYS[d.getDay()]}</span><span>${m||"·"}</span></div>`}).join("")}</div>`;
+}
+
+// ---------- 月報表 ----------
+function setMonth(off){const d=new Date(),m=new Date(d.getFullYear(),d.getMonth()+off,1);reportMonth=m.getFullYear()+"-"+pad2(m.getMonth()+1);renderMonthly()}
+function renderMonthly(){
+ const rs=monthRows(),of=k=>rs.filter(r=>r.kind===k),ex=of("exercise"),wa=of("water"),sl=of("sleep"),wt=of("weight").sort((a,b)=>a.date.localeCompare(b.date));
+ let top="還沒有";if(ex.length){const c={};ex.forEach(r=>c[r.exercise]=(c[r.exercise]||0)+1);const [n,k]=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];top=esc(n)+"（"+k+" 次）"}
+ $("monthLabel").textContent=reportMonth+(reportMonth===today().slice(0,7)?"（本月）":"");
+ $("monthlyReport").innerHTML=`<div class="kpi"><div>運動<b>${fmtDur(sumBy(ex,"duration_min"))}</b><span class="small">${ex.length} 次 · ${new Set(ex.map(r=>r.date)).size} 天</span></div><div>喝水<b>${sumBy(wa,"water_ml")} ml</b><span class="small">${wa.length} 筆</span></div><div>平均睡眠<b>${sl.length?(sumBy(sl,"sleep_hours")/sl.length).toFixed(1):"—"} 小時</b><span class="small">${sl.length} 筆</span></div><div>體重變化<b>${wt.length>=2?wt[0].weight_kg+" → "+wt[wt.length-1].weight_kg+" kg":"—"}</b><span class="small">最常做：${top}</span></div></div>`;
+}
+
+// ---------- 年報表 ----------
+function shiftYear(n){const cur=new Date().getFullYear();reportYear=n===0?cur:Math.min(cur,reportYear+n);renderYearly()}
+function renderYearly(){
+ const rs=yearRows(),of=k=>rs.filter(r=>r.kind===k),ex=of("exercise"),wa=of("water"),sl=of("sleep"),wt=of("weight").sort((a,b)=>a.date.localeCompare(b.date));
+ let top="還沒有";if(ex.length){const c={};ex.forEach(r=>c[r.exercise]=(c[r.exercise]||0)+1);const [n,k]=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];top=esc(n)+"（"+k+" 次）"}
+ const now=new Date(),cells=[...Array(12)].map((_,i)=>{const m=sumBy(ex.filter(r=>r.date.slice(5,7)===pad2(i+1)),"duration_min");return `<div class="day m${m?" hit":""}${reportYear===now.getFullYear()&&i===now.getMonth()?" today":""}"><span>${i+1} 月</span><span>${m?fmtDur(m).replace(" 小時 ","h").replace(" 小時","h").replace(" 分鐘","m"):"·"}</span></div>`}).join("");
+ $("yearLabel").textContent=reportYear+" 年"+(reportYear===now.getFullYear()?"（今年）":"");
+ $("yearlyReport").innerHTML=`<div class="kpi"><div>運動<b>${fmtDur(sumBy(ex,"duration_min"))}</b><span class="small">${ex.length} 次 · ${new Set(ex.map(r=>r.date)).size} 天</span></div><div>喝水<b>${sumBy(wa,"water_ml")} ml</b><span class="small">${wa.length} 筆</span></div><div>平均睡眠<b>${sl.length?(sumBy(sl,"sleep_hours")/sl.length).toFixed(1):"—"} 小時</b><span class="small">${sl.length} 筆</span></div><div>體重變化<b>${wt.length>=2?wt[0].weight_kg+" → "+wt[wt.length-1].weight_kg+" kg":"—"}</b><span class="small">最常做：${top}</span></div></div><p class="small mt">每月運動時間</p><div class="days">${cells}</div>`;
+}
+
+// ---------- 喝水提醒 ----------
+function updateRemindUI(){$("remindBtn").textContent=goals.water_remind_on?"✅ 提醒開著，點一下關掉":"開啟提醒";$("remindStatus").textContent=goals.water_remind_on?`每 ${goals.water_remind_min} 分鐘提醒一次，網頁要開著才會跳。`:"目前是關的，點「開啟提醒」就會提醒。"}
+async function toggleRemind(){goals.water_remind_on=!goals.water_remind_on;const ok=await saveGoals();updateRemindUI();if(ok) showToast(goals.water_remind_on?"✅ 喝水提醒已開啟":"提醒已關掉")}
+async function setRemindMin(m){goals.water_remind_min=m;goals.water_remind_on=true;const ok=await saveGoals();updateRemindUI();if(ok) showToast(`✅ 每 ${m} 分鐘提醒一次`)}
+setInterval(()=>{if(!goals.water_remind_on) return;const m=Math.floor(Date.now()/60000);if(m%goals.water_remind_min!==0) return;const k="wr_"+m;if(sessionStorage.getItem(k)) return;sessionStorage.setItem(k,"1");showToast("💧 該喝水囉！點「喝水」→ 250ml，順便記一筆")},60000);
+
+// ---------- 啟動 ----------
+$("todayLabel").textContent="📅 今天是 "+dateText(new Date());
+$("dateInput").value=selectedDate;
+renderGoalButtons();renderForm();
+if(session){showApp();loadAll()}else showLogin();
+</script></body></html>
